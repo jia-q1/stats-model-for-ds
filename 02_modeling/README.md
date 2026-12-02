@@ -32,6 +32,29 @@ Details and numbers are in [`../01_eda/findings.md`](../01_eda/findings.md); the
   TrafficType, and group rare levels (for example, TrafficType levels with fewer than 100 sessions).
 - **Duplicates [2]:** 125 exact duplicate rows, all abandoned. Decide whether to keep or drop them, and say which.
 
+
+## Handoff from feature engineering
+
+Most of the EDA handoff above is already done. See `README_feature_engineering.md` for details.
+
+**Use these files**, all in `../data/processed/` (created by `feature_engineering.ipynb`):
+
+- `train.csv`, `test.csv`: stratified 80/20 split (seed 42), features + `Abandon`. Already transformed: don't log-transform or dummy-encode again.
+- `feature_sets.json`: column lists for the models **with and without PageValues**, plus interaction terms.
+- `feature_dictionary.md`: what each feature means, for interpreting odds ratios.
+
+**Already handled:**
+
+- Collinearity: BounceRates replaced by a zero indicator; counts and durations replaced by log count + log time per page. All VIFs < 10.
+- Skew: log(1 + x) and zero indicators. BounceRates' non-linearity is handled by its zero indicator.
+- Categoricals: dummy-encoded with rare levels grouped. Reference levels: Month = May, OperatingSystems = 2, Browser = 2, Region = 1, TrafficType = 2.
+- Duplicates: kept (`DROP_DUPLICATES = False`).
+
+**Still to do in modelling:**
+
+- Class weights and evaluation metrics (AUC, precision/recall, calibration).
+- Interactions: a preliminary likelihood-ratio test supports `New_Visitor_x_pos_PageValues` (p = 0.0002); `Weekend_x_New_Visitor` is borderline. Confirm in the final model.
+
 ## Suggested packages
 
 `statsmodels` (logit summaries with p-values and confidence intervals) and `scikit-learn`
