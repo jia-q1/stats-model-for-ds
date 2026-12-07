@@ -21,11 +21,24 @@ TARGET = "Abandon"
 PAGEVALUE_INTERACTION = "New_Visitor_x_pos_PageValues"
 
 
+def load_split(path, features):
+    """Reject incomplete predictors before a model can fit or score the split."""
+    frame = pd.read_csv(path)
+    missing = [column for column in [TARGET, *features] if column not in frame]
+    if missing:
+        raise ValueError(f"{path} is missing columns: {', '.join(missing)}.")
+    if set(frame[TARGET].unique()) != {0, 1}:
+        raise ValueError(f"{path} must contain both 0 and 1 in {TARGET}, with no other values.")
+
+    predictors = frame[features].apply(pd.to_numeric, errors="coerce")
+    invalid = predictors.columns[~np.isfinite(predictors).all(axis=0)]
+    if len(invalid):
+        raise ValueError(f"{path} has missing or non-finite predictors: {', '.join(invalid)}.")
+    return predictors.assign(**{TARGET: frame[TARGET]})
+
+
 def fit_model(name, features, train, test):
     """Fit by maximum likelihood and score the existing holdout split."""
-    if TARGET in features:
-        raise ValueError(f"{name} includes the outcome in its feature list.")
-
     train_design = sm.add_constant(train[features], has_constant="add")
     test_design = sm.add_constant(test[features], has_constant="add")
     result = sm.Logit(train[TARGET], train_design).fit(
@@ -69,6 +82,8 @@ def fit_model(name, features, train, test):
         }
     ).rename(index={"const": "Intercept"})
     coefficients.index.name = "term"
+    if not np.isfinite(coefficients).all(axis=None):
+        raise RuntimeError(f"The {name} model produced non-finite coefficient estimates or intervals.")
     return metrics, coefficients
 
 
@@ -86,6 +101,11 @@ def main():
         default=SCRIPT_DIR / "output",
         help="destination for the model summary and coefficient tables",
     )
+    parser.add_argument(
+        "--check-overlap",
+        action="store_true",
+        help="also refit after removing training rows that match a test predictor vector",
+    )
     args = parser.parse_args()
 
     input_files = [args.processed_dir / name for name in ("train.csv", "test.csv", "feature_sets.json")]
@@ -94,17 +114,21 @@ def main():
         parser.error("Run feature_engineering.ipynb or set --processed-dir. Missing: " + ", ".join(missing))
 
     train_path, test_path, feature_path = input_files
-    train = pd.read_csv(train_path)
-    test = pd.read_csv(test_path)
     feature_sets = json.loads(feature_path.read_text(encoding="utf-8"))
     model_features = {
         "without_pagevalues": feature_sets["without_pagevalues"],
         "with_pagevalues": feature_sets["with_pagevalues"] + [PAGEVALUE_INTERACTION],
     }
-
-    for path, split in ((train_path, train), (test_path, test)):
-        if TARGET not in split or set(split[TARGET].unique()) != {0, 1}:
-            parser.error(f"{path} must contain both 0 and 1 in {TARGET}, with no other values.")
+    features = list(dict.fromkeys(
+        model_features["without_pagevalues"] + model_features["with_pagevalues"]
+    ))
+    if TARGET in features:
+        parser.error(f"{TARGET} cannot be a model predictor.")
+    try:
+        train = load_split(train_path, features)
+        test = load_split(test_path, features)
+    except ValueError as error:
+        parser.error(str(error))
 
     fits = {
         name: fit_model(name, features, train, test)
@@ -112,12 +136,34 @@ def main():
     }
     summary = pd.DataFrame([metrics for metrics, _ in fits.values()])
 
+    if args.check_overlap:
+        common_features = model_features["without_pagevalues"]
+        train_vectors = pd.MultiIndex.from_frame(train[common_features])
+        test_vectors = pd.MultiIndex.from_frame(test[common_features])
+        overlap = train_vectors.isin(test_vectors)
+        reduced_train = train.loc[~overlap]
+        if reduced_train[TARGET].nunique() != 2:
+            parser.error("Removing matching training rows leaves fewer than two outcome classes.")
+        overlap_summary = pd.DataFrame([
+            fit_model(name, columns, reduced_train, test)[0]
+            for name, columns in model_features.items()
+        ])
+        overlap_summary.insert(1, "matching_train_rows_removed", int(overlap.sum()))
+        overlap_summary.insert(
+            2, "test_rows_with_original_train_match", int(test_vectors.isin(train_vectors).sum())
+        )
+
     args.output_dir.mkdir(parents=True, exist_ok=True)
     summary.to_csv(args.output_dir / "model_summary.csv", index=False)
     for name, (_, coefficients) in fits.items():
         coefficients.to_csv(args.output_dir / f"coefficients_{name}.csv")
+    if args.check_overlap:
+        overlap_summary.to_csv(args.output_dir / "overlap_sensitivity.csv", index=False)
 
     print(summary.round(4).to_string(index=False))
+    if args.check_overlap:
+        print("\nSensitivity with matching training rows excluded")
+        print(overlap_summary.round(4).to_string(index=False))
     print(f"\nWrote aggregate results to {args.output_dir.resolve()}")
 
 
