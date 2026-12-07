@@ -1,0 +1,3 @@
+model,sessions_flagged,share_flagged,abandon_rate_if_flagged,abandon_rate_if_not_flagged
+with_pagevalues,1881,0.7628,0.9649,0.4598
+without_pagevalues,1440,0.5839,0.925,0.7329
