@@ -1,61 +1,36 @@
-# 02 Modelling
+# 02 Modeling
 
-**Status:** not started. Put the modelling code here.
+We estimate the probability that an online shopping session ends without a purchase. The outcome is `Abandon = 1 - Revenue`. The source data records completed purchases and has no add-to-cart indicator. See the [UCI dataset](https://doi.org/10.24432/C5F88Q) and the [team's data notes](../data/README.md).
 
-## Goal
+## Run the models
 
-Estimate **P(Abandon = 1 | session features)** with a **logistic regression**. The Analysis Challenge
-allows only regression models, with no time series and no neural networks. Logistic regression fits
-because the target is binary; Poisson regression is for counts and doesn't apply here.
+From the repository root, run the following. The first line installs the dependencies for this step.
 
-Quantities to report:
-- **Predicted abandonment probability** for a session, including example sessions for the presentation
-- **Odds ratios with confidence intervals** for each feature. For example: "a new visitor has X times
-  the odds of abandoning compared with a returning visitor"
-- **Model performance** on a held-out test set: AUC, precision/recall, and a calibration check
-  (do predicted probabilities match observed rates?)
+```bash
+python -m pip install numpy pandas statsmodels
+python 02_modeling/fit_models.py
+```
 
-## Handoff from EDA
+The script reads `train.csv`, `test.csv`, and `feature_sets.json` from `data/processed/`. To rebuild those inputs, place the UCI CSV in `data/` and run all cells in [the feature engineering notebook](feature_engineering.ipynb). The notebook uses an 80/20 split stratified by outcome with seed 42.
 
-Details and numbers are in [`../01_eda/findings.md`](../01_eda/findings.md); the finding numbers are in brackets.
+Both models use maximum likelihood with Newton–Raphson. The script fits them on 9,864 training sessions and evaluates them on the same 2,466 test sessions as the [evaluation](../04-evaluation/) and [prediction](../05_prediction/) sections. It writes `model_summary.csv` and a coefficient table for each model to `02_modeling/output/`. Each coefficient table includes standard errors, odds ratios, 95% Wald confidence intervals, and p-values. `--processed-dir` and `--output-dir` support alternate input and output locations.
 
-- **Imbalanced target (84.5% abandon) [1].** Accuracy is misleading, so use AUC and precision/recall,
-  and consider class weights. Use a stratified train/test split.
-- **PageValues is the strongest predictor (r = −0.49), but it partly reflects the outcome [3].**
-  Fit models with and without it and compare.
-- **Collinear pairs [12]:** BounceRates ~ ExitRates (r = 0.91) and ProductRelated ~ ProductRelated_Duration
-  (r = 0.86). Keep one from each pair, or use regularisation. Check VIFs.
-- **Skewed features [11]:** apply log(1 + x) to the counts and durations. It does little for
-  BounceRates, ExitRates and SpecialDay; consider binning those or using a zero indicator.
-  BounceRates' effect is U-shaped [4], so a single linear term won't capture it.
-- **Categoricals [9, 13]:** dummy-encode Month, VisitorType, OperatingSystems, Browser, Region and
-  TrafficType, and group rare levels (for example, TrafficType levels with fewer than 100 sessions).
-- **Duplicates [2]:** 125 exact duplicate rows, all abandoned. Decide whether to keep or drop them, and say which.
+## Model comparison
 
+| Feature set | Parameters including intercept | Test ROC-AUC | Test Brier score |
+|---|---:|---:|---:|
+| Without PageValues | 49 | 0.750 | 0.1175 |
+| With PageValues and its indicator interaction with new visitor status | 52 | 0.917 | 0.0732 |
 
-## Handoff from feature engineering
+Use the first model to interpret browsing signals. The second is a retrospective comparison because `PageValues` incorporates transaction information and this dataset cannot establish whether the feature was available at an intervention point. The test set also contains 46 rows with exact matches in training, as documented in [evaluation](../04-evaluation/README.md#limitations).
 
-Most of the EDA handoff above is already done. See `README_feature_engineering.md` for details.
+## Interpreting the model without PageValues
 
-**Use these files**, all in `../data/processed/` (created by `feature_engineering.ipynb`):
+| Comparison, with the other model terms held fixed | Adjusted odds ratio | 95% CI |
+|---|---:|---:|
+| Average exit rate of viewed pages is 1 percentage point higher | 1.282 | 1.222–1.344 |
+| Session includes 20 product pages versus 10 | 0.854 | 0.808–0.903 |
 
-- `train.csv`, `test.csv`: stratified 80/20 split (seed 42), features + `Abandon`. Already transformed: don't log-transform or dummy-encode again.
-- `feature_sets.json`: column lists for the models **with and without PageValues**, plus interaction terms.
-- `feature_dictionary.md`: what each feature means, for interpreting odds ratios.
+The odds ratio for an increase of `delta` in an input is `exp(beta * delta)`. For product browsing, the model input is `log(1 + pages)`, so changing from 10 to 20 pages gives `delta = log(21 / 11)`. An odds ratio of 0.854 corresponds to about 15% lower odds of ending the session without a purchase. The results describe adjusted associations.
 
-**Already handled:**
-
-- Collinearity: BounceRates replaced by a zero indicator; counts and durations replaced by log count + log time per page. All VIFs < 10.
-- Skew: log(1 + x) and zero indicators. BounceRates' non-linearity is handled by its zero indicator.
-- Categoricals: dummy-encoded with rare levels grouped. Reference levels: Month = May, OperatingSystems = 2, Browser = 2, Region = 1, TrafficType = 2.
-- Duplicates: kept (`DROP_DUPLICATES = False`).
-
-**Still to do in modelling:**
-
-- Class weights and evaluation metrics (AUC, precision/recall, calibration).
-- Interactions: a preliminary likelihood-ratio test supports `New_Visitor_x_pos_PageValues` (p = 0.0002); `Weekend_x_New_Visitor` is borderline. Confirm in the final model.
-
-## Suggested packages
-
-`statsmodels` (logit summaries with p-values and confidence intervals) and `scikit-learn`
-(train/test split, AUC, regularised logistic regression). Add them to `../requirements.txt`.
+The two editable slides in [Modeling_Section.pptx](Modeling_Section.pptx) cover model specification and coefficient interpretation. Place them before the evaluation slides. Speaker notes include the interpretation and a transition to evaluation.
