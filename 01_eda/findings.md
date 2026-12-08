@@ -12,7 +12,7 @@ Numbers come from `eda_ca.py`; the full tables are in `eda_summary.md`. Section 
    78% of sessions have PageValues = 0 (p < 0.0001). Among non-zero values, abandonment falls steadily from 63.7% in the lowest quartile to 22.0% in the highest. It has the strongest correlation with Abandon of any numeric feature (r = −0.49). Caveat: Google Analytics calculates PageValues from the pages visited before a purchase, so it partly measures the outcome itself; report models with and without it.
 
 4. **High exit rates go with abandonment: 72.8% in the lowest ExitRates quintile vs 97.8% in the highest** (§11, §13)  
-   The rise is steady across all five quintiles (r = +0.21). BounceRates behaves differently: abandonment is 86.4% in the lowest quintile, drops to about 77% in the middle, then climbs to 96.7% in the highest. A straight-line term won't capture that shape.
+   The rise is steady across all five quintiles (r = +0.21). BounceRates is 0 for 45% of sessions, which abandon 81.2% of the time vs 87.2% above 0 (p < 0.0001). Among non-zero values, abandonment rises steadily from 75.6% in the lowest quintile to 98.6% in the highest, so the lowest non-zero bounce rates abandon less than zero does. A single straight-line term won't capture that; consider a zero indicator alongside the rate. (An earlier version reported a dip in the middle quintiles; that came from splitting the tied zeros by row order, not from the data.)
 
 5. **More product browsing goes with fewer abandons: 95.9% in the shortest ProductRelated_Duration quintile vs 74.7% in the longest** (§12, §13)  
    The pattern is the same by number of product pages viewed: 95.8% for the fewest vs 75.3% for the most. The correlations are modest (r = −0.15 and −0.16), so browsing matters but is far from decisive.
@@ -27,7 +27,7 @@ Numbers come from `eda_ca.py`; the full tables are in `eda_summary.md`. Section 
    2,868 weekend vs 9,462 weekday sessions. The 2.5-point gap is statistically significant (p = 0.0011) but small in practical terms.
 
 9. **Sessions near a special day abandon more often (93.8% vs 83.5% otherwise)** (§8)  
-   Only 10% of sessions (1,251) have SpecialDay above 0 (p < 0.0001). Every non-zero level is above 91%, against the intuition that holidays drive purchases.
+   Only 10% of sessions (1,251) have SpecialDay above 0 (p < 0.0001). Every non-zero level is above 91%, against the intuition that holidays drive purchases. Caveat: SpecialDay is non-zero only in Feb (79 sessions) and May (1,172), both high-abandonment months (98.4% and 89.1%), so this partly reflects month. Model it alongside Month rather than reading it on its own. SpecialDay accounts for delivery time: it peaks about a week before the holiday, not on the day.
 
 10. **Traffic source matters: code 8 has the lowest abandonment (72.3%) and code 13 the highest (94.2%)** (§9)  
    Among the 11 traffic codes with at least 100 sessions (343 and 738 sessions respectively). The codes are anonymised, so the sources can't be named in the report.

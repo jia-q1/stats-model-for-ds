@@ -77,7 +77,7 @@ p = 0.0011
 
 ## 8. Special days
 
-SpecialDay measures how close the visit is to a holiday (0 = not close, 1 = the day itself).
+SpecialDay measures how close the visit is to a holiday, allowing for delivery time (0 = not close, 1 = the peak, about a week before the holiday). For Valentine's Day it is non-zero from Feb 2 to Feb 12 and reaches 1 on Feb 8. In this data it is non-zero only in Feb and May.
 
 | SpecialDay | Sessions | Abandon % |
 |-----------:|---------:|----------:|
@@ -130,15 +130,32 @@ Non-zero PageValues split into quartiles:
 | Q3       |      682 |      37.7 |
 | Q4       |      683 |      22.0 |
 
-## 11. Exit and bounce rates (quintiles, 2,466 sessions each)
+## 11. Exit and bounce rates
 
-| Quintile | ExitRates abandon % | BounceRates abandon % |
-|:---------|--------------------:|----------------------:|
-| Q1       |                72.8 |                  86.4 |
-| Q2       |                77.7 |                  76.8 |
-| Q3       |                83.0 |                  77.0 |
-| Q4       |                91.4 |                  85.7 |
-| Q5       |                97.8 |                  96.7 |
+ExitRates quintiles (2,466 sessions each):
+
+| Quintile | Abandon % |
+|:---------|----------:|
+| Q1       |      72.8 |
+| Q2       |      77.7 |
+| Q3       |      83.0 |
+| Q4       |      91.4 |
+| Q5       |      97.8 |
+
+BounceRates is 0 for 44.8% of sessions, so zero is treated separately (as for PageValues). Quintiles of all sessions would split those ties by row order, and the file is roughly sorted by month.
+
+- Abandonment when BounceRates = 0: 81.2%
+- Abandonment when BounceRates > 0: 87.2% (p < 0.0001)
+
+Non-zero BounceRates split into quintiles (1,362–1,363 sessions each):
+
+| Quintile | Abandon % |
+|:---------|----------:|
+| Q1       |      75.6 |
+| Q2       |      80.8 |
+| Q3       |      87.7 |
+| Q4       |      93.3 |
+| Q5       |      98.6 |
 
 ## 12. Product browsing (quintiles, 2,466 sessions each)
 

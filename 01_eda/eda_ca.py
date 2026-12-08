@@ -94,7 +94,8 @@ print('p-value:', z_test(df['Weekend']))
 
 # %% 8. Special days
 print('\n8. Special days')
-# SpecialDay is how close the visit is to a holiday (0 = not close, 1 = the day itself).
+# SpecialDay is how close the visit is to a holiday, allowing for delivery time (0 = not close,
+# 1 = the peak, about a week before; e.g. Valentine's Day: non-zero Feb 2-12, 1 on Feb 8).
 print(abandon_by('SpecialDay'))
 print('SpecialDay > 0 vs 0, p-value:', z_test(df['SpecialDay'] > 0))
 
@@ -123,10 +124,22 @@ quartile = pd.qcut(nonzero['PageValues'], 4, labels=['Q1', 'Q2', 'Q3', 'Q4']).re
 print(abandon_by(quartile, nonzero))
 
 # %% 11. Exit and bounce rates
-print('\n11. Exit and bounce rates (quintiles)')
-for col in ['ExitRates', 'BounceRates']:
-    print(abandon_by(quintiles(col)))
-    print()
+print('\n11. Exit and bounce rates')
+print(abandon_by(quintiles('ExitRates')))
+print()
+
+# 45% of sessions have BounceRates = 0. Quintiles of all sessions would split those ties by row order
+# (the file is roughly sorted by month), so treat zero separately, as for PageValues.
+zero_bounce = df['BounceRates'] == 0
+print('Sessions with BounceRates = 0 (%):', round(zero_bounce.mean() * 100, 1))
+print('Abandonment when BounceRates = 0 (%):', round(df[zero_bounce]['Abandon'].mean() * 100, 1))
+print('Abandonment when BounceRates > 0 (%):', round(df[~zero_bounce]['Abandon'].mean() * 100, 1))
+print('p-value:', z_test(zero_bounce))
+nonzero_bounce = df[~zero_bounce]
+bounce_q = pd.qcut(nonzero_bounce['BounceRates'].rank(method='first'), 5,
+                   labels=['Q1', 'Q2', 'Q3', 'Q4', 'Q5']).rename('BounceRates quintile (non-zero only)')
+print(abandon_by(bounce_q, nonzero_bounce))
+print()
 
 # %% 12. Product browsing
 print('\n12. Product browsing (quintiles)')
