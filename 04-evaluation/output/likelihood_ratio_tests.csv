@@ -1,0 +1,4 @@
+small,big,chi2,df,p
+A  with PV,B  with PV + interaction,13.71648,1,0.000213
+C  without PV,D  without PV + Wkd x New,5.444184,1,0.019634
+C  without PV,A  with PV,2433.80939,2,0.0

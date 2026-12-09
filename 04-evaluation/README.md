@@ -1,4 +1,4 @@
-# 03 Evaluation
+# 04 Evaluation
 
 **Status:** done, using the same model specification as `05_prediction` (see [Models compared](#models-compared)).
 
@@ -16,14 +16,14 @@ browsing depth, and says how far its answer can be trusted.
 ## How to run
 
 ```powershell
-pip install statsmodels scikit-learn scipy matplotlib
-python 03_evaluation/evaluate.py
+pip install -r requirements.txt
+python 04-evaluation/evaluate.py
 ```
 
 It reads `data/processed/train.csv`, `test.csv` and `feature_sets.json`, prints 14 numbered sections to the
-terminal, and writes tables and charts to `03_evaluation/output/`. The run takes under a minute and is
-reproducible (seed 42). Packages: `numpy`, `pandas`, `matplotlib` (as in the rest of the repo) plus
-`statsmodels`, `scikit-learn` and `scipy`. Add these three to `requirements.txt`.
+terminal, and writes tables and charts to `04-evaluation/output/`. The run takes under a minute and is
+reproducible (seed 42). Packages: `numpy`, `pandas`, `matplotlib`, `statsmodels`, `scikit-learn` and
+`scipy`, all listed in `requirements.txt`.
 
 ## Models compared
 
@@ -59,7 +59,7 @@ Charts: [ROC and PR](output/01_roc_pr.png), [calibration](output/02_calibration.
 
 ### 2. Probabilities are well calibrated, so don't use class weights
 
-Hosmer–Lemeshow p-values are 0.06 – 0.92. Balanced class weights leave AUC unchanged but pull the average
+Hosmer–Lemeshow p-values are 0.14 – 0.98 (10 groups; tested on the held-out set, so 10 degrees of freedom). Balanced class weights leave AUC unchanged but pull the average
 predicted abandonment from 84% down to 69% (B) and 58% (C), against 84.5% observed, and raise the Brier score
 from 0.073 to 0.112 (B) and from 0.118 to 0.205 (C). To catch more purchasers, move the threshold instead.
 
@@ -101,9 +101,11 @@ n = 81; traffic source 8 for C, −12.2 points, n = 66). Model C ranks poorly am
 
 - Dropping the 95 duplicate training rows or adding an L2 penalty doesn't change performance
   (B AUC 0.917, C AUC 0.750 in both cases).
-- **Unseen months:** trained on Feb – Oct and tested on the November/December sessions (n = 952), model B
-  over-predicts abandonment by 8.7 points (87.8% predicted vs 79.1% observed) and its AUC falls from 0.869 to
-  0.816. The model describes this year's pattern; it isn't a forecast for a new season.
+- **Unseen months:** trained on Feb – Oct and tested on the November/December sessions (n = 952), model B's
+  AUC falls from 0.869 to 0.816 and it over-predicts abandonment by 6.4 – 8.7 points (79.1% observed). The
+  range depends on how a month the model hasn't seen is scored: as the reference month May (87.8% predicted)
+  or with no month terms at all (85.5%). Either way, Nov/Dec convert better than the other months
+  predict. The model describes this year's pattern; it isn't a forecast for a new season.
 - No sign of misfit: largest Cook's distance 0.0065, no separation (largest standard error 0.63).
 
 ### 6. Model comparison and odds ratios
@@ -143,7 +145,7 @@ n = 81; traffic source 8 for C, −12.2 points, n = 66). Model C ranks poorly am
 | File | Contents |
 |:--|:--|
 | `evaluate.py` | Fits the four models, evaluates them on the test set, writes everything below |
-| `report.md`, `report.docx` | Written report with the charts and tables integrated |
+| `report (1).docx` | Written report with the charts and tables integrated |
 | `output/model_comparison.csv` | AUC, PR-AUC, Brier, calibration, AIC/BIC, cross-validation and chosen threshold for each model |
 | `output/thresholds.csv`, `output/gain_lift.csv` | Section 3 tables |
 | `output/class_weights.csv` | Section 2 table |
@@ -152,4 +154,4 @@ n = 81; traffic source 8 for C, −12.2 points, n = 66). Model C ranks poorly am
 | `output/odds_ratios_model_B.csv`, `output/odds_ratios_model_C.csv` | Estimates, 95% intervals and p-values |
 | `output/test_predictions.csv` | Actual outcome and predicted probability of abandoning, for each test session and model |
 | `output/01_roc_pr.png` … `06_odds_ratios.png` | Six charts |
-| `slides/Evaluation_Section.pptx` | Two presentation slides for this section, with the speaker script in the notes |
+| `Evaluation_Section.pptx` | Two presentation slides for this section, with the speaker script in the notes |

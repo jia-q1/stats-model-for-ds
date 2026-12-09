@@ -1,0 +1,5 @@
+model,weights,AUC,Brier,mean_pred_abandon,cal_slope,cal_in_large,recall_purchase_at_0_5,precision_purchase_at_0_5
+B,none,0.9168,0.0732,0.8417,0.9757,0.0472,0.6021,0.6805
+B,balanced,0.9203,0.1115,0.6941,0.8564,1.8369,0.8325,0.5345
+C,none,0.7497,0.1175,0.8461,0.8696,-0.0085,0.0576,0.55
+C,balanced,0.75,0.2053,0.5829,0.8419,1.6989,0.7173,0.2665

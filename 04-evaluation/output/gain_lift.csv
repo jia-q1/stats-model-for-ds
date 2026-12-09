@@ -1,0 +1,11 @@
+model,top_share,purchase_rate_in_top,lift,share_of_all_purchases_captured
+B  with PV + interaction,0.05,0.8293,5.3533,0.267
+B  with PV + interaction,0.1,0.753,4.8612,0.4869
+B  with PV + interaction,0.2,0.5943,3.8366,0.767
+B  with PV + interaction,0.3,0.4568,2.9486,0.8848
+B  with PV + interaction,0.5,0.2976,1.9215,0.9607
+C  without PV,0.05,0.439,2.8341,0.1414
+C  without PV,0.1,0.4049,2.6136,0.2618
+C  without PV,0.2,0.3428,2.2129,0.4424
+C  without PV,0.3,0.2986,1.9279,0.5785
+C  without PV,0.5,0.2466,1.5916,0.7958

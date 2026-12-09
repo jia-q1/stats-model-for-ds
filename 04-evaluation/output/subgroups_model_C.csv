@@ -1,0 +1,18 @@
+group,level,n,observed,predicted,gap,AUC
+VisitorType,New,331,0.7644,0.74,-0.0243,0.6792
+VisitorType,Returning/Other,2135,0.8576,0.8625,0.0049,0.7573
+Weekend,Weekday,1887,0.8527,0.8502,-0.0025,0.7557
+Weekend,Weekend,579,0.8204,0.8326,0.0122,0.728
+Product pages viewed (quintile),Q1 (fewest),494,0.9514,0.9568,0.0054,0.8582
+Product pages viewed (quintile),Q2,493,0.8742,0.8851,0.0109,0.6941
+Product pages viewed (quintile),Q3,493,0.8377,0.8378,0.0,0.6608
+Product pages viewed (quintile),Q4,493,0.7911,0.7989,0.0078,0.7311
+Product pages viewed (quintile),Q5 (most),493,0.7708,0.7514,-0.0194,0.7022
+Month,Aug,85,0.8,0.8172,0.0172,0.7128
+Month,Dec,359,0.8635,0.8607,-0.0028,0.6801
+Month,Feb_Mar,424,0.9175,0.907,-0.0105,0.7688
+Month,Jun_Jul,141,0.8723,0.8666,-0.0058,0.7805
+Month,May,667,0.8951,0.8957,0.0006,0.8118
+Month,Nov,593,0.747,0.7455,-0.0015,0.7097
+Month,Oct,116,0.7845,0.8065,0.022,0.5934
+Month,Sep,81,0.7778,0.8412,0.0634,0.4277

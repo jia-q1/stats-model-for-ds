@@ -1,6 +1,6 @@
 session,p_with_pagevalues,p_without_pagevalues
-"New visitor, Nov, 10 product pages, reached a page with value",0.077,0.7734
-"Returning visitor, Nov, 10 product pages, reached a page with value",0.1972,0.8268
-"Returning visitor, May, 10 product pages, reached a page with value",0.5222,0.9012
-"Returning visitor, May, 10 product pages, no page with value",0.973,0.9012
-"Returning visitor, May, 3 product pages, no page with value, exit rate 10 pp",0.9913,0.9869
+"New visitor, Nov, 10 product pages, reached a page with value",0.0941,0.7186
+"Returning visitor, Nov, 10 product pages, reached a page with value",0.2343,0.7813
+"Returning visitor, May, 10 product pages, reached a page with value",0.5764,0.8722
+"Returning visitor, May, 10 product pages, no page with value",0.9782,0.8722
+"Returning visitor, May, 3 product pages, no page with value, exit rate 10 pp",0.993,0.9825

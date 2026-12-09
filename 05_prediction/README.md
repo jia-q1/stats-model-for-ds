@@ -1,6 +1,6 @@
 # 05 Prediction
 
-**Status:** done, using a provisional model specification (see [Model used](#model-used)).
+**Status:** done, using the two models from [`02_modeling`](../02_modeling/README.md) (see [Model used](#model-used)).
 
 Scores every test session with an estimated probability of ending without a purchase, and answers the
 business question about products with the product-browsing features.
@@ -82,16 +82,18 @@ so it already falls as browsing grows.
 
 ### 3. Example sessions
 
-Typical session: median time per product page and exit rate; May, weekday, returning visitor and the
-reference levels of the other categories.
+Typical session: median time per product page and exit rate; the most common value of each 0/1 feature
+(at least one administrative page, with median time per administrative page; no informational page; bounce
+rate above 0; not near a holiday); May, weekday, returning visitor and the reference levels of the other
+categories.
 
 | Session | P(abandon), with PV | P(abandon), without PV |
 |:--|--:|--:|
-| New visitor, Nov, 10 product pages, reached a page with value | 7.7% | 77.3% |
-| Returning visitor, Nov, 10 product pages, reached a page with value | 19.7% | 82.7% |
-| Returning visitor, May, 10 product pages, reached a page with value | 52.2% | 90.1% |
-| Returning visitor, May, 10 product pages, no page with value | 97.3% | 90.1% |
-| Returning visitor, May, 3 product pages, no page with value, exit rate 10 pp | 99.1% | 98.7% |
+| New visitor, Nov, 10 product pages, reached a page with value | 9.4% | 71.9% |
+| Returning visitor, Nov, 10 product pages, reached a page with value | 23.4% | 78.1% |
+| Returning visitor, May, 10 product pages, reached a page with value | 57.6% | 87.2% |
+| Returning visitor, May, 10 product pages, no page with value | 97.8% | 87.2% |
+| Returning visitor, May, 3 product pages, no page with value, exit rate 10 pp | 99.3% | 98.3% |
 
 ## Answer to the business question
 
@@ -108,7 +110,6 @@ reference levels of the other categories.
   pages viewed before a purchase, so it isn't fully available before the outcome [3]. For real-time
   intervention, the without-PageValues model is the safer choice.
 - Month effects partly reflect how the data was sampled (Jan and Apr are missing) [2, 7].
-- The model specification is provisional until the modelling stage confirms it.
 
 ## Files
 

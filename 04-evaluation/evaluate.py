@@ -1,6 +1,6 @@
 # Evaluation: cart abandonment logistic regression (UCI Online Shoppers)
 # Fits the candidate models on train.csv and evaluates them on test.csv.
-# Prints 14 numbered sections to the terminal and writes tables and charts to 03_evaluation/output/.
+# Prints 14 numbered sections to the terminal and writes tables and charts to 04-evaluation/output/.
 
 import json
 import math
@@ -49,11 +49,13 @@ def ece(y, p, bins=10):
 
 
 def hosmer_lemeshow(y, p, bins=10):
+    """Hosmer-Lemeshow test on a held-out set. No parameters are estimated from these data, so the
+    reference distribution is chi-square with `bins` degrees of freedom (bins - 2 applies only in-sample)."""
     _, g = ece(y, p, bins)
     obs1, exp1 = g['obs'] * g['n'], g['pred'] * g['n']
     obs0, exp0 = g['n'] - obs1, g['n'] - exp1
     chi2 = (((obs1 - exp1) ** 2 / exp1) + ((obs0 - exp0) ** 2 / exp0)).sum()
-    return float(chi2), float(1 - stats.chi2.cdf(chi2, bins - 2))
+    return float(chi2), float(1 - stats.chi2.cdf(chi2, bins))
 
 
 def calib_slope_intercept(y, p):
@@ -183,7 +185,7 @@ print('\n6. Effect of class weights (model B and C features)')
 cw_rows = []
 for tag, cols in [('B', MODELS['B  with PV + interaction']), ('C', MODELS['C  without PV'])]:
     for cwn, cw in [('none', None), ('balanced', 'balanced')]:
-        lr = LogisticRegression(penalty=None, class_weight=cw, max_iter=5000)
+        lr = LogisticRegression(C=np.inf, class_weight=cw, max_iter=5000)   # C = inf: no penalty
         lr.fit(train[cols], ytr)
         p = lr.predict_proba(test[cols])[:, 0 + 1]
         slope, citl = calib_slope_intercept(yte, p)
@@ -285,23 +287,30 @@ for tag, cols in [('B', MODELS['B  with PV + interaction']), ('C', MODELS['C  wi
     m = logit_fit(train.loc[~dup, cols], ytr[~dup])
     p = predict(m, test[cols]).values
     rb.append(dict(check='drop 95 duplicate train rows', model=tag, AUC=roc_auc_score(yte, p), Brier=brier_score_loss(yte, p)))
-# (b) out-of-period: train on sessions outside Nov/Dec, test on Nov/Dec sessions
+# (b) out-of-period: train on sessions outside Nov/Dec, test on Nov/Dec sessions.
+# Without Month_Nov and Month_Dec, a Nov/Dec session has every month dummy at 0, so the model scores it
+# as the reference month (May, 89% abandonment). A second version drops all month terms, so unseen months
+# get the average month instead; comparing the two shows how much of the gap comes from that choice.
 out_per = ~((train['Month_Nov'] == 1) | (train['Month_Dec'] == 1))
 te_nd = ((test['Month_Nov'] == 1) | (test['Month_Dec'] == 1)).values
 for tag, cols in [('B', MODELS['B  with PV + interaction']), ('C', MODELS['C  without PV'])]:
-    cols2 = [c for c in cols if c not in ('Month_Nov', 'Month_Dec')]
-    m = logit_fit(train.loc[out_per, cols2], ytr[out_per])
-    p = predict(m, test.loc[te_nd, cols2]).values
     base = predict(logit_fit(train[cols], ytr), test.loc[te_nd, cols]).values
-    rb.append(dict(check='train Feb-Oct, test Nov/Dec', model=tag, AUC=roc_auc_score(yte[te_nd], p),
-                   Brier=brier_score_loss(yte[te_nd], p), mean_pred=p.mean(), observed=yte[te_nd].mean()))
+    variants = [
+        ('train Feb-Oct, test Nov/Dec (scored as May)', [c for c in cols if c not in ('Month_Nov', 'Month_Dec')]),
+        ('train Feb-Oct, test Nov/Dec (no month terms)', [c for c in cols if not c.startswith('Month_')]),
+    ]
+    for label, cols2 in variants:
+        m = logit_fit(train.loc[out_per, cols2], ytr[out_per])
+        p = predict(m, test.loc[te_nd, cols2]).values
+        rb.append(dict(check=label, model=tag, AUC=roc_auc_score(yte[te_nd], p),
+                       Brier=brier_score_loss(yte[te_nd], p), mean_pred=p.mean(), observed=yte[te_nd].mean()))
     rb.append(dict(check='  same test rows, trained on all months', model=tag, AUC=roc_auc_score(yte[te_nd], base),
                    Brier=brier_score_loss(yte[te_nd], base), mean_pred=base.mean(), observed=yte[te_nd].mean()))
 # (c) regularised fit
 for tag, cols in [('B', MODELS['B  with PV + interaction']), ('C', MODELS['C  without PV'])]:
     from sklearn.preprocessing import StandardScaler
     from sklearn.pipeline import make_pipeline
-    pipe = make_pipeline(StandardScaler(), LogisticRegression(penalty='l2', C=0.1, max_iter=5000))
+    pipe = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=5000))   # L2 is the default penalty
     pipe.fit(train[cols], ytr)
     p = pipe.predict_proba(test[cols])[:, 1]
     rb.append(dict(check='L2 penalty (C = 0.1)', model=tag, AUC=roc_auc_score(yte, p), Brier=brier_score_loss(yte, p)))
@@ -339,7 +348,7 @@ lev = infl.hat_matrix_diag
 print('Max Cook\'s distance:', round(float(cooks.max()), 4), '; sessions above 4/n:', int((cooks > 4 / len(train)).sum()))
 print('Max leverage:', round(float(lev.max()), 3), '; sessions with leverage > 3p/n:',
       int((lev > 3 * (len(mB.params)) / len(train)).sum()))
-print('Largest |standardised coefficient| SE:', round(float(mB.bse.abs().max()), 2),
+print('Largest coefficient standard error:', round(float(mB.bse.abs().max()), 2),
       '(very large SEs would signal separation)')
 std_res = mB.resid_pearson
 print('Pearson residuals beyond +/-3:', int((np.abs(std_res) > 3).sum()))

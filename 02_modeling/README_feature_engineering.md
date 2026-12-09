@@ -41,7 +41,7 @@ Set at the top of the notebook:
 5. **Dummy encoding.** 
 6. **Interaction terms.** 
 7. **Feature sets.** 
-8. **VIF check**
+8. **VIF check and interaction tests**
 9. **Feature dictionary.**
 
 ## Features
@@ -94,14 +94,14 @@ Report both models. PageValues is the strongest predictor, but Google Analytics 
 
 ## Interaction terms
 
-Each candidate was added on its own to the base logistic regression (training set) and tested with a likelihood-ratio test:
+Each candidate was added on its own to the base logistic regression (training set) and tested with a likelihood-ratio test. The code is in step 8 of the notebook ("Interaction tests"):
 
 | Interaction | With PageValues | Without PageValues | Recommendation |
 |:--|:--|:--|:--|
 | `New_Visitor_x_pos_PageValues` | OR 0.43, p = 0.0002 | (n/a) | **Keep** |
-| `Weekend_x_New_Visitor` | OR 1.75, p = 0.013 | OR 1.49, p = 0.017 | Optional, weak evidence |
-| `pos_PageValues_x_ExitRates_pp` | p = 0.024, but p = 0.11 with the others | (n/a) | Drop |
-| `New_Visitor_x_log_ProductRelated` | p = 0.059 | p = 0.53 | Drop |
+| `Weekend_x_New_Visitor` | OR 1.75, p = 0.013 | OR 1.49, p = 0.020 | Optional, weak evidence |
+| `pos_PageValues_x_ExitRates_pp` | p = 0.064, and p = 0.35 with the others | (n/a) | Drop |
+| `New_Visitor_x_log_ProductRelated` | p = 0.053 | p = 0.52 | Drop |
 
 `New_Visitor_x_pos_PageValues`: reaching a valuable page lowers the odds of abandoning for everyone, and even more for new visitors. With four tests, `Weekend_x_New_Visitor` is borderline after a Bonferroni correction (0.05 / 4 = 0.0125). Adding the interactions raises test AUC only slightly (0.916 → 0.918), so their value is mainly for interpretation.
 

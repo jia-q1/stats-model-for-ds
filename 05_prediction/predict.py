@@ -7,6 +7,7 @@
 # Each section is a # %% cell, so you can step through it in VS Code's interactive window.
 
 import json
+import warnings
 from pathlib import Path
 
 import matplotlib
@@ -73,6 +74,8 @@ def fit_logistic(X, y, max_iter=100, tol=1e-10):
         beta, llk = beta_new, llk_new
         if np.max(np.abs(step * delta)) < tol:
             break
+    else:
+        warnings.warn(f'Newton-Raphson did not converge in {max_iter} iterations')
     se = np.sqrt(np.diag(np.linalg.inv(hessian)))
     return beta, se, llk
 
@@ -144,13 +147,20 @@ print('\nSessions that never reached a page with value:\n', band_no_value)
 
 
 # %% 5. Example sessions for the presentation
-# A typical training session: medians for the continuous features, reference levels for the
-# dummies (May, OS 2, Browser 2, Region 1, TrafficType 2, weekday, returning visitor).
+# A typical training session: medians for the continuous features, the most common value for the
+# 0/1 indicators (so it views at least one administrative page, as 53% of sessions do), and reference
+# levels for the dummies (May, OS 2, Browser 2, Region 1, TrafficType 2, weekday, returning visitor).
 print('\n5. Example sessions')
 cols_all = MODELS['with_pagevalues']
 base = pd.Series(0.0, index=cols_all)
 for c in ['log_ProductRelated_avg_dur', 'ExitRates_pp']:
     base[c] = train[c].median()
+for c in ['any_Administrative', 'any_Informational', 'zero_BounceRates', 'zero_dur_with_pages',
+          'near_SpecialDay', 'Weekend']:
+    base[c] = float(train[c].mode()[0])
+if base['any_Administrative'] == 1:
+    # time per administrative page: median among sessions that viewed one
+    base['log_Administrative_avg_dur'] = train.loc[train['any_Administrative'] == 1, 'log_Administrative_avg_dur'].median()
 typical_log_pv = train.loc[train['pos_PageValues'] == 1, 'log_PageValues'].median()
 
 

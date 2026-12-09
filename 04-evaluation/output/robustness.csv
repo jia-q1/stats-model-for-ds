@@ -1,0 +1,11 @@
+check,model,AUC,Brier,mean_pred,observed
+drop 95 duplicate train rows,B,0.9169,0.0732,,
+drop 95 duplicate train rows,C,0.7498,0.1174,,
+"train Feb-Oct, test Nov/Dec (scored as May)",B,0.8161,0.1178,0.8781,0.791
+"train Feb-Oct, test Nov/Dec (no month terms)",B,0.8144,0.1137,0.8552,0.791
+"  same test rows, trained on all months",B,0.8685,0.1041,0.7742,0.791
+"train Feb-Oct, test Nov/Dec (scored as May)",C,0.6898,0.1573,0.8437,0.791
+"train Feb-Oct, test Nov/Dec (no month terms)",C,0.6853,0.1586,0.8499,0.791
+"  same test rows, trained on all months",C,0.7243,0.1488,0.7889,0.791
+L2 penalty (C = 0.1),B,0.9169,0.0732,,
+L2 penalty (C = 0.1),C,0.7492,0.1176,,
